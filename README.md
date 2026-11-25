@@ -8,11 +8,13 @@
 
 </div>
 
-![ColorMF on black-and-white press photographs](assets/examples_grid.jpg)
+![One forward pass, several plausible colorizations](assets/teaser.jpg)
 
-*Black-and-white press photographs from 1940 and earlier (Finna-JOKA, CC BY 4.0), three noise seeds
-of ColorMF-B+D★ each. There is no ground truth for these photographs. To make this grid, run
-`python examples/colorize.py`.*
+*One forward pass, several plausible colorizations (selected examples). Left: ImageNet validation
+images and three noise seeds of ColorMF-B+D (`ω = 2`), compared with DDColor, which always gives
+the same answer. Right: genuine black-and-white press photographs from 1940 and earlier
+(Finna-JOKA, CC BY 4.0), for which no ground truth exists, and one sample of ColorMF-B+D★. On the
+first two DDColor leaves the photograph gray, as it does for 40% of this collection.*
 
 A gray image can be colored in many plausible ways: a car may be red or blue. ColorMF is a
 generative colorizer that samples one colorization per noise seed in **a single forward pass**,
@@ -87,6 +89,11 @@ colormf portrait.png --model b --seed 3 --device cpu
 python examples/colorize.py              # ColorMF-B+D★, writes examples/output/grid.jpg
 python examples/colorize.py --model b    # no DINOv3 license needed
 ```
+
+The first command produces this grid: the input, then three seeds of ColorMF-B+D★ (photographs
+from Finna-JOKA, CC BY 4.0).
+
+![Output of examples/colorize.py](assets/examples_grid.jpg)
 
 ## Models
 

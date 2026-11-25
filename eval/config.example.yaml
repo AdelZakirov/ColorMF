@@ -1,21 +1,16 @@
+# python -m eval --config eval/config.example.yaml
 # Paths are relative to this YAML file. Pass CLI paths to override them.
-predictions: ../celeba/64
-ground_truth: ../data/celeba_gt
-output: results/celeba64
+predictions: ../runs/my_model/predictions     # one folder per seed: seed_1/, seed_2/
+ground_truth: ../runs/my_model/ground_truth   # same file names as the predictions
+output: ../runs/my_model/report
 layout: sample-dirs
-sample_ids: [seed_1, seed_2, seed_3, seed_4, seed_5]
+sample_ids: [seed_1, seed_2]
 metrics: [fid, lpips, psnr, ssim, colorfulness, delta_colorfulness, delta_e00]
-# Explicit resize applies to BOTH GT and predictions. No implicit resizing/crop.
-resize: [64, 64]
-# Match sample.prepare_input's resizing of the original GT for native outputs.
-resize_backend: opencv
-allow_subset: true
+allow_subset: false
 allow_variable_k: false
-device: cpu
+device: cuda
 batch_size: 32
-workers: 4
-# Optional shared GT cache, specific to this exact subset and preprocessing.
-# fid_real_stats: results/celeba64_gt_fid.npz
+workers: 8
 lpips_net: alex
 colorfulness_variant: absolute
 fid_sampling: first
