@@ -1,0 +1,12 @@
+# Distilled autoguidance on top of the FD post-trained B+D (python posttrain_agdistill.py) = ColorMF-B+D*.
+# Weak teacher: the epoch-10 checkpoint of the B+D run (configs/colormf_b_d.yaml).
+seed: 42
+distill: {strong: checkpoints/posttrain_fd_b_d/fd-step=025000.ckpt, strong_ema: null, weak: checkpoints/colormf_b_d/pmf-epoch=0009-step=00043740.ckpt,
+  w_max: 1.6, omega_max: 3.0, p_one: 0.2}
+data:
+  train_manifest: data/imagenet/train_256.txt
+  resolution: [256, 256]
+  batch_size: 32
+  num_workers: 12
+training: {precision: bf16-mixed, learning_rate: 1.0e-05, warmup_steps: 1000, max_steps: 20000, checkpoint_every_n_steps: 5000,
+  log_every_n_steps: 20, checkpoint_dir: checkpoints/posttrain_agdistill_b_d_star, log_dir: logs/posttrain_agdistill_b_d_star}

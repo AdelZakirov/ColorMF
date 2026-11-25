@@ -1,0 +1,27 @@
+# Frechet-distance post-training of ColorMF-B+D (python posttrain_fd.py); the released B+D* starts from its step 25000.
+seed: 42
+source: {checkpoint: checkpoints/colormf_b_d/pmf-epoch=0499-step=02187000.ckpt, weights: ema, ema_variant: '500'}
+data:
+  train_manifest: data/imagenet/train_256.txt
+  resolution: [256, 256]
+  batch_size: 128
+  num_workers: 12
+  horizontal_flip: false
+  resize_strategy: center_crop
+fd: {stats_dir: stats/posttrain_fd_b_d, ema_beta: 0.999, generated_init_samples: 50000, stats_batch_size: 128, real_stats_batch_size: 256,
+  stats_num_workers: 12}
+training:
+  accelerator: gpu
+  devices: 2
+  precision: bf16-mixed
+  learning_rate: 1.0e-06
+  warmup_steps: 5000
+  max_steps: 50000
+  accumulate_grad_batches: 1
+  max_invalid_batches: 10
+  checkpoint_every_n_steps: 6250
+  checkpoint_save_top_k: -1
+  log_every_n_steps: 20
+  checkpoint_dir: checkpoints/posttrain_fd_b_d
+  log_dir: logs/posttrain_fd_b_d
+  logger: {type: csv}

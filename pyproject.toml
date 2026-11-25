@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "colormf"
+version = "1.0.0"
+description = "One-step stochastic image colorization with conditional pixel mean flows"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Adel Zakirov" }]
+requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.5",
+    "numpy>=1.24",
+    "opencv-python-headless>=4.10",
+    "Pillow>=10.0",
+    "safetensors>=0.4",
+    "huggingface_hub>=0.25",
+    "transformers>=4.56",  # DINOv3 encoder of the -d models
+]
+
+[project.optional-dependencies]
+# Training, post-training and evaluation (python train.py, python -m eval.imagenet_val5k).
+train = [
+    "torchvision>=0.20",
+    "pytorch-lightning>=2.4,<3",
+    "torchmetrics>=1.4",
+    "kornia>=0.8",
+    "lpips>=0.1.4",
+    "PyYAML>=6.0",
+    "mlflow>=3.0",
+    "pytorch-fid==0.3.0",
+    "scipy>=1.14",
+    "scikit-image>=0.25,<0.27",
+    "pytest>=8.0",
+]
+
+[project.scripts]
+colormf = "colormf.cli:main"
+
+[project.urls]
+Models = "https://huggingface.co/AdelZakirov/ColorMF"
+
+[tool.setuptools]
+packages = ["colormf"]
