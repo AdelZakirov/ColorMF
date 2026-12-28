@@ -59,7 +59,7 @@ from colormf import ColorMF
 model = ColorMF.from_pretrained("b-d-star")    # downloads the weights from the Hub, uses CUDA if available
 
 # Three colorizations of one photograph, one forward pass each, at the photo's full resolution.
-images = model.colorize("examples/images/joka_0111.jpg", num_samples=3)
+images = model.colorize("examples/images/loc_8c26563.jpg", num_samples=3)
 for seed, image in enumerate(images):
     image.save(f"colorized_seed{seed}.png")
 
@@ -86,14 +86,20 @@ colormf portrait.png --model b --seed 3 --device cpu
 ### Example script
 
 ```bash
-python examples/colorize.py              # ColorMF-B+D★, writes examples/output/grid.jpg
+python examples/colorize.py              # ColorMF-B+D★, seeds 0-2, writes examples/output/grid.jpg
 python examples/colorize.py --model b    # no DINOv3 license needed
+python examples/colorize.py --model best-overall-512 \
+    --seeds-file examples/images/seeds_best_overall_512.json   # the grid below
 ```
 
-The first command produces this grid: the input, then three seeds of ColorMF-B+D★ (photographs
-from Finna-JOKA, CC BY 4.0).
+The last command produces this grid: the input, then three colorizations by `best-overall-512`.
+For each photo the seeds were chosen among 16 as the three most different colorizations (for the
+children, by hand among 64: a red, a green and a blue shirt); `examples/images/seeds_best_overall_512.json`
+lists them. Photographs from
+Finna-JOKA (CC BY 4.0) and the Library of Congress (no known restrictions); see
+[examples/images](examples/images/README.md).
 
-![Output of examples/colorize.py](assets/examples_grid.jpg)
+![Output of examples/colorize.py with best-overall-512](assets/examples_grid.jpg)
 
 ## Models
 
