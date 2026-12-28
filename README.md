@@ -37,11 +37,11 @@ pip install -e ".[train]"   # + training, post-training and evaluation
 Install a PyTorch build for your CUDA version first if pip would not pick one
 ([pytorch.org](https://pytorch.org/get-started/locally/)). The models also run on CPU, only slower.
 
-**DINOv3 access (models `b-d`, `l-d`, `b-d-star`).** These models load the DINOv3 encoder from
+**DINOv3 access (models `b-d`, `l-d`, `b-d-star`, `best-overall-256`, `best-overall-512`).** These models load the DINOv3 encoder from
 the Hugging Face Hub, where it is distributed under Meta's DINOv3 license. Accept the license on
-the page of [ViT-B/16](https://huggingface.co/facebook/dinov3-vitb16-pretrain-lvd1689m) (for `b-d`
-and `b-d-star`) or [ViT-L/16](https://huggingface.co/facebook/dinov3-vitl16-pretrain-lvd1689m)
-(for `l-d`), then log in once:
+the page of [ViT-B/16](https://huggingface.co/facebook/dinov3-vitb16-pretrain-lvd1689m) (for `b-d`,
+`b-d-star` and `best-overall-256`) or [ViT-L/16](https://huggingface.co/facebook/dinov3-vitl16-pretrain-lvd1689m)
+(for `l-d` and `best-overall-512`), then log in once:
 
 ```bash
 hf auth login
@@ -71,8 +71,8 @@ image = model.colorize("photo.jpg", omega=1.5)[0]
 ```
 
 `colorize` accepts a file path, a PIL image or a NumPy array, in gray or in color (a color
-input is converted to its lightness first). The model works at 256×256: the whole picture is
-resized to 256×256 without cropping, the predicted `a*b*` channels are resized back, and they are
+input is converted to its lightness first). The model works at 256×256 (`best-overall-512` at
+512×512): the whole picture is resized to that size without cropping, the predicted `a*b*` channels are resized back, and they are
 combined with the lightness of the original image. The output therefore keeps the input's size
 and detail.
 
@@ -125,6 +125,31 @@ Which one to use:
 - **`l-d`** if you want the most accurate colors and can wait 3× longer.
 - **`b`** if you cannot accept the DINOv3 license, or want a model without pretrained parts.
 - **`tiny`** and **`s`** for quick experiments and CPU use.
+- **`best-overall-256`** or **`best-overall-512`** for real old photographs (see below).
+
+### Best Overall models for old photographs
+
+`best-overall-256` and `best-overall-512` are tuned for real black-and-white photographs from the
+past, with scratches, dust, fading and other damage:
+
+- **More data:** about 15M unique images after filtering, roughly 12× ImageNet-1k (ImageNet-21k
+  without the ImageNet-1k validation images, Open Images, PASS, LAION, COYO and smaller photo
+  collections).
+- **Historical colour photographs** were added to training, cleaned of colour casts, fading and
+  toned monochrome prints.
+- **Aged inputs:** during training the gray input is aged synthetically (orthochromatic film
+  response, faded tones, uneven exposure and vignetting, blur, paper texture, scratches and dust,
+  grain, JPEG artifacts, borders and tilt), followed by fine-tuning on historical colour
+  photographs with a weak adversarial loss and a penalty on an overall colour cast.
+
+| name | base model | input | parameters | encoder | strong side |
+|---|---|---|---:|---|---|
+| `best-overall-256` | ColorMF-B+D | 256×256 | 116M | DINOv3 ViT-B/16 | fewest overall colour casts on old photographs |
+| `best-overall-512` | ColorMF-L+D | 512×512 | 407M | DINOv3 ViT-L/16 | finer colour details |
+
+`best-overall-512` was further fine-tuned at 512×512 on 2.6M photographs with a short side of at
+least 512 pixels and 10.5k historical colour photographs. Training code for these two models is
+not part of this repository.
 
 ## Training
 

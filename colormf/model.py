@@ -125,14 +125,17 @@ class BottleneckPatchEmbedder(nn.Module):
         return x.permute(0, 2, 3, 1).reshape(batch, -1, x.shape[1])
 
 
-def precompute_rope_freqs(dim: int, seq_len: int, theta: float = 10_000.0) -> Tensor:
+def precompute_rope_freqs(dim: int, seq_len: int, theta: float = 10_000.0,
+                          position_scale: float = 1.0) -> Tensor:
+    """``position_scale`` < 1 compresses the token grid (position interpolation): a 32x32 grid at 0.5
+    spans the 0..15.5 range the 16x16 model was trained on (512 px fine-tuning of a 256 px model)."""
     rotary_dim = dim // 2
     side = math.isqrt(seq_len)
     if side * side != seq_len:
         raise ValueError("RoPE requires a square spatial token grid")
     frequencies = 1.0 / (theta ** (
         torch.arange(0, rotary_dim, 2, dtype=torch.float32) / rotary_dim))
-    positions = torch.arange(side, dtype=torch.float32)
+    positions = torch.arange(side, dtype=torch.float32) * position_scale
     axis = torch.einsum("i,j->ij", positions, frequencies)
     grid = torch.cat([axis[:, None, :].tile(1, side, 1),
                       axis[None, :, :].tile(side, 1, 1)], dim=-1)
@@ -260,7 +263,8 @@ class PixelMeanFlowB(nn.Module):
                  cfg_interval: bool = False,
                  semantic: Optional[Mapping[str, object]] = None,
                  autoguidance_input: bool = False,
-                 deterministic: bool = False):
+                 deterministic: bool = False,
+                 rope_position_scale: float = 1.0):
         super().__init__()
         if heads is not None:
             num_heads = heads
@@ -394,7 +398,8 @@ class PixelMeanFlowB(nn.Module):
             1, self._spatial_num_patches + num_time_tokens, hidden_size), std=0.02))
         # Real view (cos, sin) of the complex frequencies; see apply_rotary_pos_emb.
         self.register_buffer("rope_freqs", torch.view_as_real(precompute_rope_freqs(
-            hidden_size // num_heads, self._spatial_num_patches)).contiguous(), persistent=False)
+            hidden_size // num_heads, self._spatial_num_patches,
+            position_scale=float(rope_position_scale))).contiguous(), persistent=False)
         block_kwargs = dict(hidden_size=hidden_size, num_heads=num_heads,
                             mlp_ratio=mlp_ratio, weight_init="scaled_variance",
                             weight_init_constant=weight_init_constant)

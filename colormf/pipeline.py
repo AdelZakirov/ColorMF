@@ -25,7 +25,7 @@ from .lab import denormalize_ab, rgb_to_lab
 from .model import PixelMeanFlowB
 
 REPO_ID = "AdelZakirov/ColorMF"
-MODELS = ("tiny", "s", "b", "l", "b-d", "l-d", "b-d-star")
+MODELS = ("tiny", "s", "b", "l", "b-d", "l-d", "b-d-star", "best-overall-256", "best-overall-512")
 ImageInput = Union[str, Path, Image.Image, np.ndarray]
 
 
@@ -60,7 +60,7 @@ class ColorMF:
                         revision: Optional[str] = None,
                         device: Optional[Union[str, torch.device]] = None) -> "ColorMF":
         """Load a released model by name (``tiny``, ``s``, ``b``, ``l``, ``b-d``, ``l-d``,
-        ``b-d-star``) from the Hub, or from a local directory with ``config.json`` and
+        ``b-d-star``, ``best-overall-256``, ``best-overall-512``) from the Hub, or from a local directory with ``config.json`` and
         ``model.safetensors``.
 
         The ``-d`` models read features of a frozen DINOv3 encoder, which the Hub serves under
