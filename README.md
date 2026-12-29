@@ -10,20 +10,20 @@
 
 ![One forward pass, several plausible colorizations](assets/teaser.jpg)
 
-*One forward pass, several plausible colorizations (selected examples). Left: ImageNet validation
-images and three noise seeds of ColorMF-B+D (`ω = 2`), compared with DDColor, which always gives
-the same answer. Right: genuine black-and-white press photographs from 1940 and earlier
-(Finna-JOKA, CC BY 4.0), for which no ground truth exists, and one sample of ColorMF-B+D★. On the
-first two DDColor leaves the photograph gray, as it does for 40% of this collection.*
+*Same gray image, different seeds, different colors (hand-picked examples). Left: ImageNet val
+images, three seeds of ColorMF-B+D (`ω = 2`) next to DDColor, which always gives the same answer.
+Right: real black-and-white press photos from 1940 and earlier (Finna-JOKA, CC BY 4.0), where nobody
+knows the true colors, and one sample of ColorMF-B+D★. DDColor leaves the first two gray; it does
+that to 40% of this collection.*
 
-A gray image can be colored in many plausible ways: a car may be red or blue. ColorMF is a
-generative colorizer that samples one colorization per noise seed in **a single forward pass**,
-so it runs about as fast as a deterministic regressor. It is a conditional
-[pixel mean-flow](https://arxiv.org/abs/2601.22158) transformer that maps the CIELAB lightness
-`L` and Gaussian noise to the two chroma channels `a*b*`. The generator is trained from scratch
-on ImageNet-1k, with no VAE, no text-to-image prior and no teacher. The `-D` variants also read
-frozen [DINOv3](https://github.com/facebookresearch/dinov3) features of the gray image. Because
-the output lightness is the input lightness, the model changes only the color.
+A gray photo can be colored in many ways: the car could be red, could be blue. ColorMF gives you
+one of them per noise seed, in **a single forward pass**, so it is about as fast as a regular
+deterministic colorizer. Inside is a conditional [pixel mean-flow](https://arxiv.org/abs/2601.22158)
+transformer: it takes the CIELAB lightness `L` plus Gaussian noise and predicts the two color
+channels `a*b*`. It is trained from scratch on ImageNet-1k, with no VAE, no text-to-image model and
+no teacher. The `-D` models also look at frozen [DINOv3](https://github.com/facebookresearch/dinov3)
+features of the gray image. The lightness of the output is the lightness of the input, so only the
+color changes.
 
 ## Install
 
@@ -34,20 +34,22 @@ pip install -e .            # inference only
 pip install -e ".[train]"   # + training, post-training and evaluation
 ```
 
-Install a PyTorch build for your CUDA version first if pip would not pick one
-([pytorch.org](https://pytorch.org/get-started/locally/)). The models also run on CPU, only slower.
+If pip picks the wrong PyTorch for your CUDA, install the right one first
+([pytorch.org](https://pytorch.org/get-started/locally/)). CPU works too, just slower.
 
-**DINOv3 access (models `b-d`, `l-d`, `b-d-star`, `best-overall-256`, `best-overall-512`).** These models load the DINOv3 encoder from
-the Hugging Face Hub, where it is distributed under Meta's DINOv3 license. Accept the license on
-the page of [ViT-B/16](https://huggingface.co/facebook/dinov3-vitb16-pretrain-lvd1689m) (for `b-d`,
-`b-d-star` and `best-overall-256`) or [ViT-L/16](https://huggingface.co/facebook/dinov3-vitl16-pretrain-lvd1689m)
-(for `l-d` and `best-overall-512`), then log in once:
+### DINOv3 license
+
+`b-d`, `l-d`, `b-d-star`, `best-overall-256` and `best-overall-512` download the DINOv3 encoder
+from the Hugging Face Hub, and Meta ships it under its own license. Accept it on the
+[ViT-B/16](https://huggingface.co/facebook/dinov3-vitb16-pretrain-lvd1689m) page (for `b-d`,
+`b-d-star` and `best-overall-256`) or the [ViT-L/16](https://huggingface.co/facebook/dinov3-vitl16-pretrain-lvd1689m)
+page (for `l-d` and `best-overall-512`), then log in once:
 
 ```bash
 hf auth login
 ```
 
-The models `tiny`, `s`, `b` and `l` need neither the license nor the login.
+`tiny`, `s`, `b` and `l` need neither.
 
 ## Usage
 
@@ -70,11 +72,10 @@ image = model.colorize("photo.jpg", seed=7)[0]
 image = model.colorize("photo.jpg", omega=1.5)[0]
 ```
 
-`colorize` accepts a file path, a PIL image or a NumPy array, in gray or in color (a color
-input is converted to its lightness first). The model works at 256×256 (`best-overall-512` at
-512×512): the whole picture is resized to that size without cropping, the predicted `a*b*` channels are resized back, and they are
-combined with the lightness of the original image. The output therefore keeps the input's size
-and detail.
+`colorize` takes a file path, a PIL image or a NumPy array, gray or color (color is turned into
+lightness first). The network itself works at 256×256 (`best-overall-512` at 512×512). The whole
+picture is resized to that size without cropping, and the predicted `a*b*` is resized back and put
+on the lightness of your original. So you get the input's size and detail back.
 
 ### Command line
 
@@ -92,22 +93,18 @@ python examples/colorize.py --model best-overall-512 \
     --seeds-file examples/images/seeds_best_overall_512.json   # the grid below
 ```
 
-The last command produces this grid: the input, then three colorizations by `best-overall-512`.
-For each photo the seeds were chosen among 16 as the three most different colorizations (for the
-children, by hand among 64: a red, a green and a blue shirt); `examples/images/seeds_best_overall_512.json`
-lists them. Photographs from
-Finna-JOKA (CC BY 4.0) and the Library of Congress (no known restrictions); see
-[examples/images](examples/images/README.md).
+The last command makes the grid below: the input and three colorizations by `best-overall-512`.
+The seeds are in `examples/images/seeds_best_overall_512.json`. Photos are from Finna-JOKA (CC BY 4.0) and the
+Library of Congress (no known restrictions), details in [examples/images](examples/images/README.md).
 
 ![Output of examples/colorize.py with best-overall-512](assets/examples_grid.jpg)
 
 ## Models
 
-All models were trained for 500 epochs on ImageNet-1k at 256×256. The metrics are on ImageNet val
-images 1–5000 (center crop, 256×256), first noise seed, guidance `ω = 2`. FD<sub>CLIP</sub> is
-the Fréchet distance in CLIP features, ΔE00 is the CIEDE2000 color error, CF is the colorfulness
-(38.5 for the ground truth), and diversity is the LPIPS between two seeds. Time is per image on
-one RTX 4090.
+All of them are trained for 500 epochs on ImageNet-1k at 256×256. Metrics are on ImageNet val
+images 1-5000 (center crop, 256×256), first noise seed, guidance `ω = 2`. FD<sub>CLIP</sub> is the
+Fréchet distance in CLIP features, ΔE00 the CIEDE2000 color error, CF the colorfulness (ground truth
+has 38.5), and diversity the LPIPS between two seeds. Time is per image on one RTX 4090.
 
 | name | model | parameters | encoder | ms | FID ↓ | FD<sub>CLIP</sub> ↓ | LPIPS ↓ | ΔE00 ↓ | CF | diversity |
 |---|---|---:|---|---:|---:|---:|---:|---:|---:|---:|
@@ -119,63 +116,62 @@ one RTX 4090.
 | `b-d-star` | ColorMF-B+D★ | 116M | DINOv3 ViT-B/16 | 2.5 | 5.14 | 6.28 | 0.149 | 10.30 | 37.0 | 0.088 |
 | `l-d` | ColorMF-L+D | 406M | DINOv3 ViT-L/16 | 7.8 | 4.98 | 5.76 | 0.142 | 10.57 | 30.5 | 0.090 |
 
-Parameters are the parameters used at inference. The frozen encoder is not counted, and neither
-is the auxiliary head that is used only in training (the released files keep it). **ColorMF-B+D★** is ColorMF-B+D after Fréchet-distance post-training and
-distilled autoguidance (`ag_weight = 2`). It is still one pass per sample, and its colors are the
-most saturated of all the models. People preferred it to DDColor in 55% of 3867 blind pairwise
-comparisons. **ColorMF-L+D** has the best FID and FD<sub>CLIP</sub>.
+Parameters count only what runs at inference: not the frozen encoder, and not the auxiliary head
+used in training (the released files still have it). ColorMF-B+D★ is B+D after Fréchet-distance
+post-training and distilled autoguidance (`ag_weight = 2`). Still one pass per sample, and the most
+saturated colors of all the models. In 3867 blind pairwise comparisons people picked it over DDColor
+55% of the time. ColorMF-L+D has the best FID and FD<sub>CLIP</sub>.
 
-Which one to use:
+Which one to take:
 
-- **`b-d-star`** for photographs. It is the default model and was used in the study with people.
-- **`l-d`** if you want the most accurate colors and can wait 3× longer.
-- **`b`** if you cannot accept the DINOv3 license, or want a model without pretrained parts.
-- **`tiny`** and **`s`** for quick experiments and CPU use.
-- **`best-overall-256`** or **`best-overall-512`** for real old photographs (see below).
+- `b-d-star` for photos. It is the default, and the one people rated in the study.
+- `l-d` for the most accurate colors, if 3× slower is fine.
+- `b` if you can't accept the DINOv3 license or want nothing pretrained inside.
+- `tiny` and `s` for quick experiments and CPU.
+- `best-overall-256` or `best-overall-512` for real old photos (next section).
 
 ### Best Overall models for old photographs
 
-`best-overall-256` and `best-overall-512` are tuned for real black-and-white photographs from the
-past, with scratches, dust, fading and other damage:
+These two are made for real old black-and-white photos, the ones with scratches, dust and fading.
+What they got on top of the models above:
 
-- **More data:** about 15M unique images after filtering, roughly 12× ImageNet-1k (ImageNet-21k
-  without the ImageNet-1k validation images, Open Images, PASS, LAION, COYO and smaller photo
+- Much more data: about 15M unique images after filtering, roughly 12× ImageNet-1k (ImageNet-21k
+  minus the ImageNet-1k val images, Open Images, PASS, LAION, COYO and a few smaller photo
   collections).
-- **Historical colour photographs** were added to training, cleaned of colour casts, fading and
-  toned monochrome prints.
-- **Aged inputs:** during training the gray input is aged synthetically (orthochromatic film
-  response, faded tones, uneven exposure and vignetting, blur, paper texture, scratches and dust,
-  grain, JPEG artifacts, borders and tilt), followed by fine-tuning on historical colour
-  photographs with a weak adversarial loss and a penalty on an overall colour cast.
+- Historical color photos in training, cleaned of color casts, fading and toned monochrome prints.
+- Aged inputs: the gray input is aged on the fly (orthochromatic film response, faded tones, uneven
+  exposure and vignetting, blur, paper texture, scratches and dust, grain, JPEG artifacts, borders
+  and tilt).
+- A last fine-tune on historical color photos with a weak adversarial loss and a penalty on an
+  overall color cast.
 
 | name | base model | input | parameters | encoder | strong side |
 |---|---|---|---:|---|---|
-| `best-overall-256` | ColorMF-B+D | 256×256 | 116M | DINOv3 ViT-B/16 | fewest overall colour casts on old photographs |
+| `best-overall-256` | ColorMF-B+D | 256×256 | 116M | DINOv3 ViT-B/16 | fewest overall color casts on old photos |
 | `best-overall-512` | ColorMF-L+D | 512×512 | 407M | DINOv3 ViT-L/16 | finer colour details |
 
-`best-overall-512` was further fine-tuned at 512×512 on 2.6M photographs with a short side of at
-least 512 pixels and 10.5k historical colour photographs. Training code for these two models is
-not part of this repository.
+`best-overall-512` also got a fine-tune at 512×512 on 2.6M photos with a short side of at least
+512 px plus 10.5k historical color photos. The training code for these two is not in this repo.
 
 ## Training
 
-Training reads a manifest: a text file with one image path per line, relative to the manifest
-file or absolute. List the ImageNet-1k training images in `data/imagenet/train_256.txt` (images of
-any size: the data loader resizes and center-crops them to 256×256; storing them pre-resized with
-the short side 256 makes loading faster) and run:
+Training reads a manifest: a text file with one image path per line, absolute or relative to the
+manifest. Put the ImageNet-1k train images into `data/imagenet/train_256.txt` and run the command
+below. Any image size is fine, the loader resizes and center-crops to 256×256; keeping them
+pre-resized to a short side of 256 just makes loading faster.
 
 ```bash
 python train.py --config configs/colormf_b_d.yaml
 ```
 
-The configs in `configs/` are the ones that trained the released models: Muon with learning rate
-1e-3, global batch 256, bf16, 500 epochs with a linear learning-rate decay over the last 50, and
-EDM2 power-function EMA (`ema_500` is the evaluated variant). ColorMF-B takes 6.5 days on four
-H200 GPUs. Set `training.devices` and `data.batch_size` (per GPU) for your machine, keeping their
-product at 256. The guidance branch (masked luminance, `training.cfg`) is trained into the same
-network, so sampling stays one pass.
+The configs in `configs/` are exactly the ones behind the released models: Muon with learning rate
+1e-3, global batch 256, bf16, 500 epochs with linear learning-rate decay over the last 50, and EDM2
+power-function EMA (`ema_500` is the one evaluated). ColorMF-B takes 6.5 days on four H200s. Set
+`training.devices` and `data.batch_size` (per GPU) for your machine so that their product stays 256.
+The guidance branch (masked luminance, `training.cfg`) lives in the same network, so sampling is
+still one pass.
 
-ColorMF-B+D★ is made from ColorMF-B+D in two post-training stages:
+ColorMF-B+D★ is ColorMF-B+D plus two post-training stages:
 
 ```bash
 python scripts/compute_fd_stats.py --config configs/posttrain_fd_b_d.yaml   # real / generated statistics
@@ -183,7 +179,7 @@ python posttrain_fd.py --config configs/posttrain_fd_b_d.yaml               # Fr
 python posttrain_agdistill.py --config configs/posttrain_agdistill_b_d_star.yaml  # distilled autoguidance
 ```
 
-`scripts/export_release.py` turns a Lightning checkpoint into the released format
+`scripts/export_release.py` turns a Lightning checkpoint into the release format
 (`config.json` + `model.safetensors`).
 
 ## Evaluation
@@ -196,8 +192,8 @@ python -m eval.imagenet_val5k prepare --source /path/to/imagenet/val
 python -m eval.imagenet_val5k run --checkpoint weights/b-d-star --output runs/b-d-star --sample-seeds 1 2
 ```
 
-The run reports FID, LPIPS, ΔE00, PSNR, colorfulness and diversity. For a Lightning checkpoint,
-pass `--omega 2` and `--ema-variant 500` as well.
+You get FID, LPIPS, ΔE00, PSNR, colorfulness and diversity. For a Lightning checkpoint also pass
+`--omega 2` and `--ema-variant 500`.
 
 ## Repository
 
@@ -218,13 +214,12 @@ tests/              unit tests (pytest)
 ColorMF builds on [Pixel MeanFlow](https://github.com/Lyy-iiis/pMF) and
 [MeanFlow](https://arxiv.org/abs/2505.13447), uses [DINOv3](https://github.com/facebookresearch/dinov3)
 features, the [FD loss](third_party/fd_loss/UPSTREAM.md) for post-training and
-[Muon](https://github.com/KellerJordan/Muon) for optimization. The example photographs are from the
-Journalistic Picture Archive (JOKA) of the Finnish Heritage Agency, via
-[Finna](https://www.finna.fi), under CC BY 4.0; see [examples/images/README.md](examples/images/README.md).
+[Muon](https://github.com/KellerJordan/Muon) as the optimizer. The example photos come from the
+Journalistic Picture Archive (JOKA) of the Finnish Heritage Agency via [Finna](https://www.finna.fi)
+(CC BY 4.0) and from the Library of Congress; see [examples/images/README.md](examples/images/README.md).
 
 ## License
 
-The code is released under the [MIT License](LICENSE). The model weights are released under
-[CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): they were trained on ImageNet,
-whose terms allow non-commercial research use only. The `-d` models also depend on DINOv3, which
-has its own license.
+Code: [MIT](LICENSE). Weights: [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/),
+because they are trained on ImageNet, and its terms allow only non-commercial research use. The
+`-d` models also depend on DINOv3, which has its own license.
