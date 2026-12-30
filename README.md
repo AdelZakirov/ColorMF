@@ -4,7 +4,7 @@
 
 **One step, many colors: one-step stochastic image colorization with conditional pixel mean flows**
 
-[Models on Hugging Face](https://huggingface.co/AdelZakirov/ColorMF) · PyTorch · MIT code, CC BY-NC 4.0 weights
+[Paper (arXiv:2612.46793)](https://arxiv.org/abs/2612.46793) · [Models on Hugging Face](https://huggingface.co/AdelZakirov/ColorMF) · PyTorch · MIT code, CC BY-NC 4.0 weights
 
 </div>
 
@@ -207,6 +207,20 @@ eval/               metrics and the ImageNet val5k protocol
 examples/           example script and photographs
 third_party/fd_loss Fréchet-distance loss (MIT, see its UPSTREAM.md)
 tests/              unit tests (pytest)
+```
+
+## Citation
+
+```bibtex
+@misc{zakirov2026colormf,
+  title         = {One Step, Many Colors: Pixel Mean Flows for Diverse Image Colorization},
+  author        = {Adel Zakirov},
+  year          = {2026},
+  eprint        = {2612.46793},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV},
+  url           = {https://arxiv.org/abs/2612.46793}
+}
 ```
 
 ## Acknowledgements
